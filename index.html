@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<!-- viewport：讓手機開啟時版面自動縮放 -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InBody 目標計算機｜增肌減脂教練工具</title>
+<style>
+  /* ===== 整體版面設定 ===== */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "PingFang TC", "Microsoft JhengHei", sans-serif;
+    background: #f0f4f8;
+    color: #1e293b;
+    line-height: 1.7;
+    padding: 16px;
+  }
+  .container { max-width: 720px; margin: 0 auto; }
+
+  /* ===== 標題區 ===== */
+  header {
+    text-align: center;
+    padding: 20px 0 8px;
+  }
+  header h1 { font-size: 1.5rem; color: #0f172a; }
+  header p { color: #64748b; font-size: 0.9rem; margin-top: 4px; }
+
+  /* ===== 卡片（每一個區塊的白色底框）===== */
+  .card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 20px;
+    margin: 14px 0;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  .card h2 {
+    font-size: 1.1rem;
+    margin-bottom: 14px;
+    padding-left: 10px;
+    border-left: 4px solid #2563eb;
+  }
+
+  /* ===== 表單輸入欄位 ===== */
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-weight: 600; margin-bottom: 4px; font-size: 0.95rem; }
+  .field .hint { font-weight: 400; color: #94a3b8; font-size: 0.8rem; }
+  .field input, .field select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 1rem;
+  }
+  .field input:focus, .field select:focus {
+    outline: none;
+    border-color: #2563eb;
+  }
+  /* 兩欄排版：螢幕夠寬時，欄位左右並排 */
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 480px) { .row { grid-template-columns: 1fr; gap: 0; } }
+
+  /* ===== 計算按鈕 ===== */
+  .btn {
+    width: 100%;
+    padding: 14px;
+    background: #2563eb;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 6px;
+  }
+  .btn:hover { background: #1d4ed8; }
+
+  /* ===== 結果區樣式 ===== */
+  #result { display: none; } /* 一開始隱藏，按下計算後才顯示 */
+
+  /* 大重點數字的顯示格 */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .stat {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+  }
+  .stat .num { font-size: 1.4rem; font-weight: 800; color: #2563eb; }
+  .stat .label { font-size: 0.82rem; color: #64748b; }
+
+  /* 建議方向的大標籤 */
+  .direction {
+    text-align: center;
+    padding: 14px;
+    border-radius: 10px;
+    font-size: 1.2rem;
+    font-weight: 800;
+    margin-bottom: 14px;
+  }
+  .dir-cut  { background: #fef2f2; color: #dc2626; }  /* 減脂：紅色系 */
+  .dir-bulk { background: #eff6ff; color: #2563eb; }  /* 增肌：藍色系 */
+  .dir-recomp { background: #f0fdf4; color: #16a34a; } /* 重組：綠色系 */
+
+  /* 說明文字區塊 */
+  .note {
+    background: #fffbeb;
+    border-left: 4px solid #f59e0b;
+    padding: 10px 14px;
+    border-radius: 0 8px 8px 0;
+    font-size: 0.9rem;
+    margin-top: 12px;
+    color: #78350f;
+  }
+  ul { padding-left: 22px; margin: 8px 0; }
+  li { margin: 4px 0; }
+  .warn { color: #dc2626; font-weight: 700; }
+
+  footer {
+    text-align: center;
+    color: #94a3b8;
+    font-size: 0.78rem;
+    padding: 16px 0 30px;
+  }
+
+  /* ===== 一週課表表格 ===== */
+  .sched-table {
+    width: 100%;
+    border-collapse: collapse;   /* 讓格線合併成單線，比較清爽 */
+    font-size: 0.88rem;
+    margin-top: 4px;
+  }
+  .sched-table th {
+    background: #f1f5f9;
+    color: #334155;
+    padding: 8px;
+    text-align: left;
+    white-space: nowrap;         /* 星期欄位不換行 */
+  }
+  .sched-table td {
+    padding: 8px;
+    border-top: 1px solid #e2e8f0;
+  }
+  .sched-table tr:nth-child(even) td { background: #f8fafc; } /* 隔行淡色，好閱讀 */
+
+  /* ===== 頁籤切換列 ===== */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin: 10px 0 4px;
+  }
+  .tab {
+    flex: 1;
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+    background: #e2e8f0;
+    color: #475569;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .tab.active { background: #2563eb; color: #fff; } /* 目前所在的頁籤變藍色 */
+
+  /* ===== 速查頁：搜尋框與分類按鈕 ===== */
+  .search-box {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 1rem;
+    margin-bottom: 10px;
+  }
+  .search-box:focus { outline: none; border-color: #2563eb; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .chip {
+    padding: 7px 14px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 999px;      /* 圓角藥丸形狀 */
+    background: #fff;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+  .chip.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+
+  /* 食物分組小標題（葷食早餐、素食午晚餐…） */
+  .food-group {
+    font-weight: 800;
+    color: #334155;
+    background: #f1f5f9;
+    padding: 8px 12px;
+    border-radius: 8px;
+    margin: 14px 0 6px;
+  }
+  .food-note { color: #94a3b8; font-size: 0.8rem; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>🏋️ InBody 目標計算機</h1>
+    <p>輸入學員的 InBody 數據，自動產生增肌減脂目標與飲食建議</p>
+  </header>
+
+  <!-- ========== 頁籤切換列 ========== -->
+  <div class="tabs">
+    <button class="tab active" id="tabCalc" onclick="switchTab('calc')">📊 目標計算</button>
+    <button class="tab" id="tabFood" onclick="switchTab('food')">🍱 熱量速查</button>
+    <button class="tab" id="tabBurn" onclick="switchTab('burn')">🔥 運動消耗</button>
+  </div>
+
+  <!-- ========== 分頁一：目標計算 ========== -->
+  <div id="pageCalc">
+
+  <!-- ========== 輸入區 ========== -->
+  <div class="card">
+    <h2>學員資料輸入</h2>
+
+    <div class="row">
+      <div class="field">
+        <label>性別</label>
+        <select id="gender">
+          <option value="male">男性</option>
+          <option value="female">女性</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>年齡 <span class="hint">歲（60 歲以上自動啟用熟齡模式）</span></label>
+        <input type="number" id="age" placeholder="例：45">
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label>身高 <span class="hint">公分</span></label>
+        <input type="number" id="height" placeholder="例：170" step="0.1">
+      </div>
+      <div class="field">
+        <label>體重 <span class="hint">公斤（InBody 報表）</span></label>
+        <input type="number" id="weight" placeholder="例：70" step="0.1">
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label>骨骼肌重 SMM <span class="hint">公斤（InBody 報表）</span></label>
+        <input type="number" id="smm" placeholder="例：30" step="0.1">
+      </div>
+      <div class="field">
+        <label>體脂率 PBF <span class="hint">%（InBody 報表）</span></label>
+        <input type="number" id="pbf" placeholder="例：22" step="0.1">
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label>訓練資歷</label>
+        <select id="level">
+          <option value="beginner">新手（0–1 年）</option>
+          <option value="intermediate">中階（1–3 年）</option>
+          <option value="advanced">高階（3 年以上）</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>日常活動量</label>
+        <select id="activity">
+          <option value="1.2">久坐（辦公室、少運動）</option>
+          <option value="1.375" selected>輕度（每週運動 1–3 次）</option>
+          <option value="1.55">中度（每週運動 3–5 次）</option>
+          <option value="1.725">高度（每週運動 6–7 次）</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>基礎代謝率 BMR <span class="hint">大卡，選填（沒填會自動估算）</span></label>
+      <input type="number" id="bmr" placeholder="InBody 報表上的數字">
+    </div>
+
+    <button class="btn" onclick="calculate()">📊 產生目標與建議</button>
+  </div>
+
+  <!-- ========== 結果區（按下按鈕後才顯示）========== -->
+  <div id="result">
+
+    <!-- 建議方向 -->
+    <div class="card">
+      <h2>綜合判讀</h2>
+      <div id="direction" class="direction"></div>
+      <div id="analysis"></div>
+    </div>
+
+    <!-- FFMI 與增肌/減脂停損點 -->
+    <div class="card">
+      <h2>FFMI 與停損點</h2>
+      <div class="stat-grid" id="ffmiStats"></div>
+      <div id="ffmiDetail"></div>
+    </div>
+
+    <!-- 每月目標 -->
+    <div class="card">
+      <h2>每月合理目標</h2>
+      <div class="stat-grid" id="targets"></div>
+      <div class="note" id="targetNote"></div>
+    </div>
+
+    <!-- 每日飲食建議 -->
+    <div class="card">
+      <h2>每日飲食建議</h2>
+      <div class="stat-grid" id="diet"></div>
+      <div id="dietNote"></div>
+    </div>
+
+    <!-- 建議一週課表（依判定方向自動切換內容） -->
+    <div class="card">
+      <h2>建議一週課表</h2>
+      <div id="schedule"></div>
+    </div>
+
+    <!-- 下次回測提醒 -->
+    <div class="card">
+      <h2>下次 InBody 回測檢查點（一個月後）</h2>
+      <div id="recheck"></div>
+      <div class="note">
+        📏 回測條件要一致才能比較：早上空腹、測前 2 小時不進食、
+        24 小時內不激烈運動不喝酒、女性避開生理期。
+      </div>
+    </div>
+
+  </div>
+
+  </div><!-- 分頁一結束 -->
+
+  <!-- ========== 分頁二：外食熱量速查 ========== -->
+  <div id="pageFood" style="display:none">
+    <div class="card">
+      <h2>外食熱量速查（台灣常見份量）</h2>
+      <!-- 搜尋框：輸入關鍵字即時過濾 -->
+      <input type="text" class="search-box" id="foodSearch"
+             placeholder="🔍 輸入食物名稱，例如：便當、豆漿、水餃…" oninput="renderFood()">
+      <!-- 分類篩選按鈕 -->
+      <div class="chips">
+        <button class="chip active" data-cat="all"  onclick="setFoodCat(this)">全部</button>
+        <button class="chip" data-cat="meat" onclick="setFoodCat(this)">🍖 葷食</button>
+        <button class="chip" data-cat="veg"  onclick="setFoodCat(this)">🥬 素食</button>
+        <button class="chip" data-cat="trap" onclick="setFoodCat(this)">⚠️ 地雷區</button>
+      </div>
+      <div id="foodList"></div>
+      <div class="note">📌 數值為常見份量的估計值，實際會因店家油量、份量浮動 ±20%。
+        抓「級距」就好：同樣是便當，烤魚 < 排骨 < 炸雞腿。</div>
+    </div>
+  </div>
+
+  <!-- ========== 分頁三：運動消耗計算 ========== -->
+  <div id="pageBurn" style="display:none">
+    <div class="card">
+      <h2>運動消耗計算</h2>
+
+      <div class="row">
+        <div class="field">
+          <label>體重 <span class="hint">公斤</span></label>
+          <input type="number" id="burnWeight" placeholder="例：70" step="0.1">
+        </div>
+        <div class="field">
+          <label>運動時間 <span class="hint">分鐘</span></label>
+          <input type="number" id="burnMinutes" placeholder="例：30">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>運動項目</label>
+        <select id="burnActivity"></select>
+      </div>
+
+      <button class="btn" onclick="calcBurn()">🔥 計算消耗</button>
+    </div>
+
+    <!-- 消耗結果（按下按鈕後才顯示） -->
+    <div class="card" id="burnResult" style="display:none">
+      <h2>消耗結果</h2>
+      <div class="stat-grid" id="burnStats"></div>
+      <div id="burnEquiv"></div>
+      <div class="note">⚠️ 提醒：跑步機等機器顯示的數字普遍高估 15–30%。
+        「淨消耗」才是真正多賺到的——因為就算躺著不動，身體本來就會消耗熱量。
+        另外注意「代償效應」：運動後食慾上升、其他時間不自覺少動，實際淨效果常只有帳面的 5–7 成。</div>
+    </div>
+  </div>
+
+  <footer>
+    本工具數值為一般健身族群的參考指引，非醫療建議。<br>
+    有慢性疾病、懷孕或特殊狀況的學員，請先諮詢醫師或營養師。
+  </footer>
+</div>
+
+<script>
+/* =========================================================
+   主計算函式：按下「產生目標與建議」按鈕時執行
+   ========================================================= */
+function calculate() {
+
+  /* ---------- 第 1 步：讀取輸入值 ---------- */
+  const gender = document.getElementById('gender').value;   // 性別
+  const level  = document.getElementById('level').value;    // 訓練資歷
+  const height = parseFloat(document.getElementById('height').value); // 身高 cm
+  const weight = parseFloat(document.getElementById('weight').value); // 體重 kg
+  const smm    = parseFloat(document.getElementById('smm').value);    // 骨骼肌重 kg
+  const pbf    = parseFloat(document.getElementById('pbf').value);    // 體脂率 %
+  let bmr      = parseFloat(document.getElementById('bmr').value);    // 基礎代謝（選填）
+  const activity = parseFloat(document.getElementById('activity').value); // 活動係數
+  const age    = parseFloat(document.getElementById('age').value);    // 年齡（選填）
+  const isSenior = age >= 60; // 60 歲以上啟用熟齡模式（沒填年齡則不啟用）
+
+  // 檢查必填欄位有沒有填
+  if (!height || !weight || !smm || !pbf) {
+    alert('請填寫：身高、體重、骨骼肌重、體脂率');
+    return;
+  }
+
+  const isMale = (gender === 'male');
+
+  /* ---------- 第 2 步：基本計算 ---------- */
+  // 體脂肪重（公斤）= 體重 × 體脂率
+  const bfm = weight * pbf / 100;
+  // 除脂體重（瘦體重）= 體重 - 脂肪重
+  const lbm = weight - bfm;
+
+  // 如果沒填 BMR，用 Katch-McArdle 公式估算（根據瘦體重，較準確）
+  // 公式：BMR = 370 + 21.6 × 瘦體重
+  if (!bmr) bmr = Math.round(370 + 21.6 * lbm);
+
+  // TDEE（每日總消耗熱量）= 基礎代謝 × 活動係數
+  const tdee = Math.round(bmr * activity);
+
+  /* ---------- 第 3 步：體脂率分級（男女標準不同） ---------- */
+  // high = 偏高、mid = 標準、lean = 精實
+  let fatLevel, fatText;
+  if (isMale) {
+    if (pbf > 25)      { fatLevel = 'high'; fatText = '偏高（男性標準 10–20%）'; }
+    else if (pbf > 20) { fatLevel = 'mid';  fatText = '略高於標準（男性標準 10–20%）'; }
+    else if (pbf >= 10){ fatLevel = 'lean'; fatText = '標準範圍內（男性標準 10–20%）'; }
+    else               { fatLevel = 'lean'; fatText = '非常精實（注意不要過低）'; }
+  } else {
+    if (pbf > 32)      { fatLevel = 'high'; fatText = '偏高（女性標準 18–28%）'; }
+    else if (pbf > 28) { fatLevel = 'mid';  fatText = '略高於標準（女性標準 18–28%）'; }
+    else if (pbf >= 18){ fatLevel = 'lean'; fatText = '標準範圍內（女性標準 18–28%）'; }
+    else               { fatLevel = 'lean'; fatText = '非常精實（女性過低會影響荷爾蒙，請注意）'; }
+  }
+
+  /* ---------- 第 4 步：肌肉量評估（估算，供參考） ---------- */
+  // 標準體重 = 22（女性 21.5）× 身高(公尺)的平方
+  const hM = height / 100;
+  const stdWeight = (isMale ? 22 : 21.5) * hM * hM;
+  // 標準骨骼肌重：用標準體重乘上係數估算（近似 InBody 的 100% 基準）
+  const stdSMM = stdWeight * (isMale ? 0.47 : 0.40);
+  const smmPct = smm / stdSMM * 100; // 學員肌肉量相對標準的百分比
+
+  let muscleLevel, muscleText;
+  if (smmPct < 90)       { muscleLevel = 'low';  muscleText = '低於標準，增肌空間大'; }
+  else if (smmPct <= 110){ muscleLevel = 'mid';  muscleText = '在標準範圍內'; }
+  else                   { muscleLevel = 'high'; muscleText = '高於標準，肌肉量優秀'; }
+
+  /* ---------- 第 5 步：判斷體型（C / I / D 型）與建議方向 ---------- */
+  let shape, direction, dirClass, dirReason;
+
+  if (muscleLevel === 'low' && fatLevel !== 'high') {
+    shape = 'C 型（肌肉不足）';
+    direction = '🔺 建議方向：增肌優先';
+    dirClass = 'dir-bulk';
+    dirReason = '肌肉量低於標準、體脂還在可接受範圍，先把肌肉練起來，代謝提高後體態自然改善。';
+  } else if (fatLevel === 'high' && muscleLevel !== 'low') {
+    shape = fatLevel === 'high' && muscleLevel === 'high' ? 'D 型偏胖' : 'I 型偏胖';
+    direction = '🔻 建議方向：減脂優先';
+    dirClass = 'dir-cut';
+    dirReason = '體脂率超過健康標準，先降體脂對健康和體態的效益最大。重訓照練，肌肉才不會跟著掉。';
+  } else if (fatLevel === 'high' && muscleLevel === 'low') {
+    shape = 'C 型（肌少脂多）';
+    direction = '🌀 建議方向：身體重組（邊增肌邊減脂）';
+    dirClass = 'dir-recomp';
+    dirReason = '肌肉不足＋體脂偏高，這種狀況反而最適合「增肌減脂同時進行」：熱量吃在維持附近、蛋白質吃夠、認真重訓。';
+  } else if (muscleLevel === 'high' && fatLevel === 'lean') {
+    shape = 'D 型（運動員體型）';
+    direction = '🔺 建議方向：依目標微調（增肌或維持）';
+    dirClass = 'dir-bulk';
+    dirReason = '肌肉量與體脂都很理想，接下來看學員的個人目標：想更大隻就小幅熱量盈餘慢慢增肌，想更精實就溫和減脂。';
+  } else {
+    shape = 'I 型（標準體型）';
+    direction = '🔺 建議方向：增肌為主';
+    dirClass = 'dir-bulk';
+    dirReason = '體組成在標準範圍，長期來看提高肌肉量是投資報酬率最高的方向：代謝更好、體態更緊實。';
+  }
+
+  /* ---------- 第 6 步：每月增肌 / 減脂目標 ---------- */
+  // 增肌速度：依訓練資歷
+  const gainTable = {
+    beginner:     [0.5, 1.0],
+    intermediate: [0.25, 0.5],
+    advanced:     [0.1, 0.25]
+  };
+  let [gainMin, gainMax] = gainTable[level];
+
+  // 減脂速度：依體脂等級
+  const lossTable = { high: [2, 4], mid: [1.5, 2.5], lean: [0.5, 1.5] };
+  let [lossMin, lossMax] = lossTable[fatLevel];
+
+  // 熟齡調整：合成阻抗讓增肌變慢；大赤字會流失肌肉，減脂也要放緩
+  if (isSenior) {
+    [gainMin, gainMax] = [0.2, 0.5];
+    [lossMin, lossMax] = (fatLevel === 'high') ? [1, 2]
+                       : (fatLevel === 'mid')  ? [1, 1.5]
+                       : [0.5, 1];
+  }
+
+  // 每週安全減重上限 = 體重的 1%
+  const weeklyMax = (weight * 0.01).toFixed(1);
+
+  /* ---------- 第 7 步：每日熱量與蛋白質建議 ---------- */
+  let calText, calNum, protMin, protMax;
+  if (dirClass === 'dir-cut') {
+    // 減脂：TDEE 減 300–500 大卡，這裡取中間值 400
+    calNum = tdee - 400;
+    calText = `減脂熱量（TDEE − 400）`;
+    protMin = (weight * 1.8).toFixed(0);
+    protMax = (weight * 2.2).toFixed(0);
+  } else if (dirClass === 'dir-recomp') {
+    // 重組：吃在維持熱量附近，略低 100–200
+    calNum = tdee - 150;
+    calText = `重組熱量（約維持熱量）`;
+    protMin = (weight * 1.8).toFixed(0);
+    protMax = (weight * 2.2).toFixed(0);
+  } else {
+    // 增肌：TDEE 加 200–300 大卡，這裡取 250
+    calNum = tdee + 250;
+    calText = `增肌熱量（TDEE ＋ 250）`;
+    protMin = (weight * 1.6).toFixed(0);
+    protMax = (weight * 2.2).toFixed(0);
+  }
+
+  // 熟齡調整：
+  // 1. 減脂赤字縮小到 300（大赤字掉的一半可能是肌肉，年長者練回來很慢）
+  // 2. 蛋白質基準提高（年長者有「合成阻抗」，同樣的蛋白質合成反應較弱）
+  if (isSenior) {
+    if (dirClass === 'dir-cut') {
+      calNum = tdee - 300;
+      calText = `熟齡減脂熱量（TDEE − 300）`;
+    }
+    protMin = (weight * 1.5).toFixed(0);
+    protMax = (weight * 2.0).toFixed(0);
+  }
+
+  /* ---------- 第 8 步：把結果顯示到畫面上 ---------- */
+  document.getElementById('direction').textContent = direction;
+  document.getElementById('direction').className = 'direction ' + dirClass;
+
+  document.getElementById('analysis').innerHTML = `
+    <ul>
+      <li><b>體型判定：</b>${shape}<span style="color:#94a3b8">（估算參考，請以 InBody 報表長條圖為準）</span></li>
+      <li><b>體脂率 ${pbf}%：</b>${fatText}</li>
+      <li><b>骨骼肌 ${smm} kg：</b>約為同身高標準值的 ${smmPct.toFixed(0)}%，${muscleText}</li>
+      <li><b>體脂肪重：</b>${bfm.toFixed(1)} kg｜<b>除脂體重：</b>${lbm.toFixed(1)} kg</li>
+      <li><b>為什麼這樣建議：</b>${dirReason}</li>
+    </ul>`;
+
+  // 熟齡專屬提醒（60 歲以上顯示）
+  if (isSenior) {
+    document.getElementById('analysis').innerHTML += `
+      <div class="note">
+        <b>👵👴 熟齡模式已啟用（${age} 歲）</b>——以下建議已自動調整：
+        減脂赤字縮小為 300 大卡、蛋白質提高為每公斤 1.5–2.0 g（腎功能正常者）、每月目標放緩。
+        <ul>
+          <li><b>追蹤主指標改看骨骼肌重（SMM）</b>：體重不動、SMM 上升＝大成功。這個年齡減的不是體重，是「虛弱」</li>
+          <li><b>每餐蛋白質至少 ${ (weight * 0.4).toFixed(0) } g</b>（0.4 g/kg）——早餐最容易不足，清粥配醬菜的蛋白質趨近 0</li>
+          <li><b>同部位重訓間隔 48–72 小時</b>，加重量的節奏放慢；建議加入平衡與髖部訓練（防跌倒）</li>
+          <li><b>訓練中避免憋氣用力</b>（血壓飆升風險較高）</li>
+          <li class="warn">有高血壓、心血管疾病、糖尿病或關節置換病史：開始課表前請先取得醫師同意</li>
+        </ul>
+      </div>`;
+  }
+
+  // 每月目標卡片
+  document.getElementById('targets').innerHTML = `
+    <div class="stat"><div class="num">+${gainMin}–${gainMax} kg</div><div class="label">每月增肌目標（骨骼肌）</div></div>
+    <div class="stat"><div class="num">−${lossMin}–${lossMax} kg</div><div class="label">每月減脂目標（體脂肪）</div></div>`;
+
+  document.getElementById('targetNote').innerHTML =
+    `⚠️ 每週體重下降不要超過 <b>${weeklyMax} kg</b>（體重的 1%），減太快會連肌肉一起掉。
+     InBody 單次測量會受水分影響 ±0.5 kg 屬正常波動，請看 2–3 個月的趨勢。`;
+
+  // 飲食建議卡片
+  document.getElementById('diet').innerHTML = `
+    <div class="stat"><div class="num">${tdee} 大卡</div><div class="label">TDEE 每日總消耗（估算）</div></div>
+    <div class="stat"><div class="num">${calNum} 大卡</div><div class="label">${calText}</div></div>
+    <div class="stat"><div class="num">${protMin}–${protMax} g</div><div class="label">每日蛋白質建議</div></div>
+    <div class="stat"><div class="num">${bmr} 大卡</div><div class="label">基礎代謝 BMR${document.getElementById('bmr').value ? '（報表值）' : '（估算值）'}</div></div>`;
+
+  // 熱量安全地板檢查：長期攝取不建議低於基礎代謝率（BMR）
+  // 連身體基本開銷都不給，掉的會是肌肉、荷爾蒙和代謝
+  let floorWarn = '';
+  if (calNum < bmr) {
+    floorWarn = `<div class="note"><span class="warn">⚠️ 熱量地板警告：</span>
+      建議攝取 ${calNum} 大卡已低於基礎代謝率（${bmr} 大卡）。
+      長期吃低於 BMR 會流失肌肉、拖垮代謝。建議改吃 ${bmr} 大卡，
+      並用「增加步數與活動量」補足赤字，而不是再少吃。</div>`;
+  }
+
+  document.getElementById('dietNote').innerHTML = `
+    <ul>
+      <li>蛋白質換算：一顆蛋約 7g、一掌心肉類約 20–25g、一盒無糖豆漿約 7g</li>
+      <li>熱量是起點不是聖旨：執行 2–4 週後看 InBody 變化再微調 ±100–200 大卡</li>
+    </ul>` + floorWarn;
+
+  // 下次回測檢查點
+  let recheckHTML = '<ul>';
+  if (dirClass === 'dir-cut') {
+    recheckHTML += `
+      <li>✅ 理想結果：體脂肪重減少 <b>${lossMin}–${lossMax} kg</b>，骨骼肌重維持不變（±0.5 kg 內）</li>
+      <li><span class="warn">⚠️ 警訊：</span>如果骨骼肌掉超過 1 kg → 熱量赤字太大或蛋白質不足，要調整</li>`;
+  } else if (dirClass === 'dir-recomp') {
+    recheckHTML += `
+      <li>✅ 理想結果：體重變化不大，但骨骼肌 <b>+${gainMin} kg 以上</b>、體脂肪 <b>−1 kg 以上</b></li>
+      <li>💡 提醒學員：體重計沒動不代表沒進步，InBody 的組成變化才是重點</li>`;
+  } else {
+    recheckHTML += `
+      <li>✅ 理想結果：骨骼肌重增加 <b>${gainMin}–${gainMax} kg</b>，體脂肪增加不超過 0.5 kg</li>
+      <li><span class="warn">⚠️ 警訊：</span>如果脂肪增加比肌肉快 → 熱量盈餘太多，砍掉 100–200 大卡</li>`;
+  }
+  recheckHTML += '</ul>';
+  document.getElementById('recheck').innerHTML = recheckHTML;
+
+  /* ---------- 第 9 步：依方向產生建議一週課表 ---------- */
+  // 課表原則：重訓日之間隔一天恢復；有氧附加在重訓後或休息日
+  let schedHTML = '';
+  if (dirClass === 'dir-cut') {
+    // 減脂課表：重訓保肌肉 + 步數撐消耗 + 有氧當加速器
+    schedHTML = `
+      <table class="sched-table">
+        <tr><th>週一</th><td><b>重訓：全身 A</b>（深蹲、臥推、划船）＋快走 15 分</td></tr>
+        <tr><th>週二</th><td>休息日，目標 8000–10000 步</td></tr>
+        <tr><th>週三</th><td><b>重訓：全身 B</b>（硬舉、肩推、滑輪下拉）＋快走 15 分</td></tr>
+        <tr><th>週四</th><td>休息日，維持步數</td></tr>
+        <tr><th>週五</th><td><b>重訓：全身 C</b>（分腿蹲、胸推、水平拉）＋HIIT 15 分（視體能）</td></tr>
+        <tr><th>週六</th><td>戶外活動日：爬山、騎車、球類</td></tr>
+        <tr><th>週日</th><td>完全休息</td></tr>
+      </table>
+      <div class="note">🔑 減脂期重點：<b>重訓強度不要降</b>（維持 6–12 下力竭的重量），
+      肌肉才有「留下來」的理由。有氧從每週 2 次開始，卡關再加。</div>`;
+  } else if (dirClass === 'dir-recomp') {
+    // 重組課表：和減脂類似，但重訓比重更高、有氧較溫和
+    schedHTML = `
+      <table class="sched-table">
+        <tr><th>週一</th><td><b>重訓：全身 A</b>（深蹲、臥推、划船）</td></tr>
+        <tr><th>週二</th><td>休息日，目標 8000–10000 步</td></tr>
+        <tr><th>週三</th><td><b>重訓：全身 B</b>（硬舉、肩推、滑輪下拉）</td></tr>
+        <tr><th>週四</th><td>休息日，維持步數</td></tr>
+        <tr><th>週五</th><td><b>重訓：全身 C</b>（分腿蹲、胸推、水平拉）＋快走 20 分</td></tr>
+        <tr><th>週六</th><td>戶外活動日或輕度有氧 30 分</td></tr>
+        <tr><th>週日</th><td>完全休息</td></tr>
+      </table>
+      <div class="note">🔑 重組期重點：<b>重訓是主角</b>，採漸進式超負荷（每週慢慢加重量或次數）；
+      熱量吃在維持附近、蛋白質吃足，肌肉和脂肪就會朝相反方向走。</div>`;
+  } else {
+    // 增肌課表：漸進式超負荷為核心，有氧降到最低維持心肺即可
+    schedHTML = `
+      <table class="sched-table">
+        <tr><th>週一</th><td><b>重訓：全身 A</b>（深蹲、臥推、划船）</td></tr>
+        <tr><th>週二</th><td>休息日，正常活動即可</td></tr>
+        <tr><th>週三</th><td><b>重訓：全身 B</b>（硬舉、肩推、滑輪下拉）</td></tr>
+        <tr><th>週四</th><td>休息日</td></tr>
+        <tr><th>週五</th><td><b>重訓：全身 C</b>（分腿蹲、胸推、水平拉）</td></tr>
+        <tr><th>週六</th><td>輕度有氧 20–30 分（維持心肺，不影響恢復）</td></tr>
+        <tr><th>週日</th><td>完全休息</td></tr>
+      </table>
+      <div class="note">🔑 增肌期重點：<b>漸進式超負荷</b>——每週在重量、次數或組數上小幅進步；
+      睡滿 7–9 小時，肌肉是在休息時長大的。</div>`;
+  }
+  document.getElementById('schedule').innerHTML = schedHTML;
+
+  /* ---------- 第 10 步：FFMI 與增肌/減脂停損點 ---------- */
+  // FFMI（除脂體重指數）= 除脂體重 ÷ 身高(公尺)平方
+  // 用途：評估肌肉量落在哪個訓練階段、離自然極限還有多遠
+  const ffmi = lbm / (hM * hM);
+
+  // 依性別分級（自然訓練的統計參考值：男性極限約 25、女性約 19–20）
+  let stage, ffmiLimit;
+  if (isMale) {
+    ffmiLimit = 25;
+    if (ffmi < 18)        stage = '未訓練的一般水準';
+    else if (ffmi < 20)   stage = '初步訓練成果（約 1–2 年）';
+    else if (ffmi < 22)   stage = '穩定進步中（2–3 年紮實訓練）';
+    else if (ffmi < 24)   stage = '健身房前段班，接近高階';
+    else                  stage = '接近自然訓練極限';
+  } else {
+    ffmiLimit = 19.5;
+    if (ffmi < 15)        stage = '未訓練的一般水準';
+    else if (ffmi < 16.5) stage = '初步訓練成果（約 1–2 年）';
+    else if (ffmi < 18)   stage = '穩定進步中（2–3 年紮實訓練）';
+    else                  stage = '接近自然訓練極限';
+  }
+
+  // ----- 停損點設定（男女標準不同）-----
+  // 增肌停損：體脂到這裡就該停止增肌轉減脂（再吃下去長脂肪效率遠大於長肌肉）
+  // 減脂目標：減到這個區間就該停止減脂轉增肌或維持
+  // 健康下限：低於這裡影響荷爾蒙與健康，不建議再減
+  const bulkStop  = isMale ? 18 : 28;          // 增肌停損體脂率 %
+  const cutLow    = isMale ? 10 : 20;          // 減脂目標區間下緣 %
+  const cutHigh   = isMale ? 12 : 22;          // 減脂目標區間上緣 %
+  const floorPBF  = isMale ? 8  : 16;          // 健康下限 %
+
+  // 換算成實際體重（假設瘦體重不變的保守估算）
+  // 公式：目標體重 = 除脂體重 ÷（1 − 目標體脂率）
+  const bulkStopW = lbm / (1 - bulkStop / 100); // 增肌可吃到的體重上限
+  const cutLowW   = lbm / (1 - cutLow  / 100);  // 減脂目標體重（精實端）
+  const cutHighW  = lbm / (1 - cutHigh / 100);  // 減脂目標體重（保守端）
+
+  // 自然增肌天花板：極限 FFMI 對應的除脂體重，換算成精實狀態的體重
+  const maxLBM  = ffmiLimit * hM * hM;
+  const maxWLow  = maxLBM / (1 - (isMale ? 0.12 : 0.20)); // 精實體脂下的體重
+  const maxWHigh = maxLBM / (1 - (isMale ? 0.15 : 0.23));
+
+  // 四格重點數字
+  document.getElementById('ffmiStats').innerHTML = `
+    <div class="stat"><div class="num">${ffmi.toFixed(1)}</div><div class="label">FFMI 除脂體重指數</div></div>
+    <div class="stat"><div class="num">${(ffmi / ffmiLimit * 100).toFixed(0)}%</div><div class="label">相對自然極限（FFMI ${ffmiLimit}）</div></div>
+    <div class="stat"><div class="num">${bulkStopW.toFixed(1)} kg</div><div class="label">增肌停損體重（體脂 ${bulkStop}%）</div></div>
+    <div class="stat"><div class="num">${cutLowW.toFixed(1)}–${cutHighW.toFixed(1)} kg</div><div class="label">減脂目標體重（體脂 ${cutLow}–${cutHigh}%）</div></div>`;
+
+  // 文字說明與警示判斷
+  let ffmiHTML = `<ul>
+    <li><b>目前階段：</b>${stage}</li>
+    <li><b>增肌停損點：</b>體脂率碰到 <b>${bulkStop}%</b> 就停止增肌、轉入減脂。體脂越高，吃進去的熱量越容易變脂肪，繼續硬吃 CP 值極低</li>
+    <li><b>減脂停損點：</b>減到體脂 <b>${cutLow}–${cutHigh}%</b> 就該收尾，轉增肌或維持${isMale ? '' : '（女性體脂過低會影響荷爾蒙與生理期）'}</li>
+    <li><b>自然增肌天花板（參考）：</b>以身高 ${height} cm 估算，精實狀態下體重上限約 <b>${maxWLow.toFixed(0)}–${maxWHigh.toFixed(0)} kg</b>（FFMI ${ffmiLimit}），天生骨架會有 ±3 kg 差異</li>
+  </ul>`;
+
+  // 依目前體脂給即時警示
+  if (pbf >= bulkStop && dirClass === 'dir-bulk') {
+    ffmiHTML += `<div class="note"><span class="warn">⚠️ 注意：</span>目前體脂 ${pbf}% 已達增肌停損點（${bulkStop}%），不建議繼續增肌，先減脂再說。</div>`;
+  } else if (pbf <= floorPBF) {
+    ffmiHTML += `<div class="note"><span class="warn">⚠️ 注意：</span>目前體脂 ${pbf}% 已低於健康下限（${floorPBF}%），不建議再減脂，請轉入維持或增肌。</div>`;
+  } else if (dirClass === 'dir-bulk') {
+    ffmiHTML += `<div class="note">💡 這輪增肌最多吃到約 <b>${bulkStopW.toFixed(1)} kg</b>（估算值）。建議每月回測 InBody，體脂接近 ${bulkStop}% 就準備收尾。</div>`;
+  } else if (dirClass === 'dir-cut') {
+    ffmiHTML += `<div class="note">💡 這輪減脂的終點約在 <b>${cutHighW.toFixed(1)} kg</b>（體脂 ${cutHigh}%，假設肌肉保住）。到了就轉維持或增肌，不要無止境減下去。</div>`;
+  }
+  document.getElementById('ffmiDetail').innerHTML = ffmiHTML;
+
+  // 顯示結果區，並自動捲動到結果
+  document.getElementById('result').style.display = 'block';
+  document.getElementById('result').scrollIntoView({ behavior: 'smooth' });
+}
+
+/* =========================================================
+   外食熱量速查
+   ========================================================= */
+
+// 頁籤切換：顯示選到的分頁、隱藏其他頁
+function switchTab(name) {
+  const pages = { calc: 'pageCalc', food: 'pageFood', burn: 'pageBurn' };
+  for (const key in pages) {
+    document.getElementById(pages[key]).style.display = (key === name) ? 'block' : 'none';
+    // 頁籤 id 規則：tab + 首字大寫（tabCalc、tabFood、tabBurn）
+    const tabId = 'tab' + key.charAt(0).toUpperCase() + key.slice(1);
+    document.getElementById(tabId).className = 'tab' + (key === name ? ' active' : '');
+  }
+  // 貼心功能：切到運動消耗頁時，如果體重還沒填，
+  // 自動帶入目標計算頁已填的體重，不用重打
+  if (name === 'burn' && !document.getElementById('burnWeight').value) {
+    const w = document.getElementById('weight').value;
+    if (w) document.getElementById('burnWeight').value = w;
+  }
+}
+
+/* 食物資料庫
+   cat：meat 葷食 / veg 素食 / trap 地雷
+   group：顯示用的分組標題
+   kcal 用字串，方便呈現「+90」這種相對值 */
+const FOODS = [
+  // ---- 葷食早餐 ----
+  { cat:'meat', group:'🍖 葷食｜早餐', name:'茶葉蛋（1 顆）', kcal:'75', protein:'7' },
+  { cat:'meat', group:'🍖 葷食｜早餐', name:'無糖豆漿（500ml）', kcal:'160', protein:'17' },
+  { cat:'meat', group:'🍖 葷食｜早餐', name:'原味蛋餅', kcal:'300', protein:'10' },
+  { cat:'meat', group:'🍖 葷食｜早餐', name:'火腿蛋吐司', kcal:'330', protein:'13' },
+  { cat:'meat', group:'🍖 葷食｜早餐', name:'鮪魚三明治', kcal:'350', protein:'15' },
+  { cat:'meat', group:'🍖 葷食｜早餐', name:'豬排蛋漢堡', kcal:'450', protein:'20' },
+  { cat:'meat', group:'🍖 葷食｜早餐', name:'燒餅油條', kcal:'470', protein:'10' },
+  { cat:'meat', group:'🍖 葷食｜早餐', name:'鐵板麵＋蛋', kcal:'500', protein:'15' },
+  { cat:'meat', group:'🍖 葷食｜早餐', name:'傳統飯糰（加油條）', kcal:'550', protein:'12' },
+  // ---- 葷食午晚餐 ----
+  { cat:'meat', group:'🍖 葷食｜午餐・晚餐', name:'超商即食雞胸肉（1 包）', kcal:'120', protein:'25', note:'減脂神器' },
+  { cat:'meat', group:'🍖 葷食｜午餐・晚餐', name:'陽春麵', kcal:'350', protein:'10' },
+  { cat:'meat', group:'🍖 葷食｜午餐・晚餐', name:'滷肉飯（小碗）', kcal:'380', protein:'8' },
+  { cat:'meat', group:'🍖 葷食｜午餐・晚餐', name:'雞肉飯（小）', kcal:'450', protein:'15' },
+  { cat:'meat', group:'🍖 葷食｜午餐・晚餐', name:'水餃 10 顆', kcal:'550', protein:'20' },
+  { cat:'meat', group:'🍖 葷食｜午餐・晚餐', name:'鹹酥雞（1 份）', kcal:'550', protein:'25' },
+  { cat:'meat', group:'🍖 葷食｜午餐・晚餐', name:'牛肉麵', kcal:'650', protein:'30' },
+  { cat:'meat', group:'🍖 葷食｜午餐・晚餐', name:'涮涮鍋（不含沙茶醬）', kcal:'650', protein:'35', note:'高蛋白好選擇' },
+  { cat:'meat', group:'🍖 葷食｜午餐・晚餐', name:'自助餐（飯＋1 肉 3 菜）', kcal:'750', protein:'30' },
+  { cat:'meat', group:'🍖 葷食｜午餐・晚餐', name:'鯖魚便當', kcal:'780', protein:'30' },
+  { cat:'meat', group:'🍖 葷食｜午餐・晚餐', name:'排骨便當', kcal:'850', protein:'30' },
+  { cat:'meat', group:'🍖 葷食｜午餐・晚餐', name:'炸雞腿便當', kcal:'950', protein:'38' },
+  // ---- 素食早餐 ----
+  { cat:'veg', group:'🥬 素食｜早餐', name:'水煮蛋（蛋奶素，1 顆）', kcal:'75', protein:'7' },
+  { cat:'veg', group:'🥬 素食｜早餐', name:'香蕉（1 根）', kcal:'100', protein:'1' },
+  { cat:'veg', group:'🥬 素食｜早餐', name:'中型地瓜（1 條）', kcal:'130', protein:'2' },
+  { cat:'veg', group:'🥬 素食｜早餐', name:'無糖豆漿（500ml）', kcal:'160', protein:'17', note:'素食者蛋白質主力' },
+  { cat:'veg', group:'🥬 素食｜早餐', name:'菜包（1 顆）', kcal:'230', protein:'6' },
+  { cat:'veg', group:'🥬 素食｜早餐', name:'素蛋餅', kcal:'280', protein:'8' },
+  { cat:'veg', group:'🥬 素食｜早餐', name:'鮮奶燕麥粥', kcal:'280', protein:'10' },
+  { cat:'veg', group:'🥬 素食｜早餐', name:'全麥吐司夾蛋＋起司', kcal:'350', protein:'16' },
+  // ---- 素食午晚餐 ----
+  { cat:'veg', group:'🥬 素食｜午餐・晚餐', name:'板豆腐（半盒 150g）', kcal:'130', protein:'13' },
+  { cat:'veg', group:'🥬 素食｜午餐・晚餐', name:'毛豆（100g）', kcal:'130', protein:'12' },
+  { cat:'veg', group:'🥬 素食｜午餐・晚餐', name:'滷豆干（2 大片）', kcal:'160', protein:'14' },
+  { cat:'veg', group:'🥬 素食｜午餐・晚餐', name:'天貝（100g）', kcal:'190', protein:'19', note:'素食增肌好朋友' },
+  { cat:'veg', group:'🥬 素食｜午餐・晚餐', name:'燙青菜／炒青菜（1 份）', kcal:'100–150', protein:'3' },
+  { cat:'veg', group:'🥬 素食｜午餐・晚餐', name:'蔬菜湯麵', kcal:'400', protein:'10' },
+  { cat:'veg', group:'🥬 素食｜午餐・晚餐', name:'素肉燥飯', kcal:'450', protein:'10' },
+  { cat:'veg', group:'🥬 素食｜午餐・晚餐', name:'素水餃 10 顆', kcal:'480', protein:'14' },
+  { cat:'veg', group:'🥬 素食｜午餐・晚餐', name:'素食自助餐（飯＋4 樣菜）', kcal:'700', protein:'18', note:'小心油炸素料' },
+  { cat:'veg', group:'🥬 素食｜午餐・晚餐', name:'素食便當（含炸素排）', kcal:'800', protein:'20' },
+  // ---- 地雷區 ----
+  { cat:'trap', group:'⚠️ 地雷區', name:'全糖珍珠奶茶（700ml）', kcal:'650', protein:'—', note:'一杯 = 一個便當，蛋白質趨近 0' },
+  { cat:'trap', group:'⚠️ 地雷區', name:'含糖豆漿（比無糖多出）', kcal:'+90', protein:'—', note:'多喝進 20g 糖' },
+  { cat:'trap', group:'⚠️ 地雷區', name:'鍋貼 10 顆', kcal:'700', protein:'22', note:'比水餃多 150 大卡，全是煎油' },
+  { cat:'trap', group:'⚠️ 地雷區', name:'炸素排、素雞塊（每塊）', kcal:'+150', protein:'—', note:'素食最大陷阱：油炸＋高度加工' },
+  { cat:'trap', group:'⚠️ 地雷區', name:'沙拉醬、沙茶醬（1 匙）', kcal:'80–100', protein:'—', note:'「吃菜」變高熱量的元兇' },
+  { cat:'trap', group:'⚠️ 地雷區', name:'市售果汁（400ml）', kcal:'180', protein:'—', note:'看似健康，其實是糖水' },
+];
+
+let foodCat = 'all'; // 目前選擇的分類
+
+// 點分類按鈕：記住選擇、切換按鈕樣式、重新顯示清單
+function setFoodCat(btn) {
+  foodCat = btn.dataset.cat;
+  document.querySelectorAll('.chip').forEach(c => c.className = 'chip');
+  btn.className = 'chip active';
+  renderFood();
+}
+
+// 依「分類 + 搜尋關鍵字」過濾並顯示食物清單
+function renderFood() {
+  const kw = document.getElementById('foodSearch').value.trim();
+  const items = FOODS.filter(f =>
+    (foodCat === 'all' || f.cat === foodCat) &&
+    (kw === '' || f.name.includes(kw) || (f.note || '').includes(kw))
+  );
+
+  if (items.length === 0) {
+    document.getElementById('foodList').innerHTML =
+      '<p style="color:#94a3b8;text-align:center;padding:20px">找不到符合的食物，換個關鍵字試試</p>';
+    return;
+  }
+
+  // 依 group 分組輸出：組名不同時先插入一個分組標題
+  let html = '', lastGroup = '';
+  for (const f of items) {
+    if (f.group !== lastGroup) {
+      if (lastGroup !== '') html += '</table>';
+      html += `<div class="food-group">${f.group}</div>
+        <table class="sched-table">
+        <tr><th style="width:52%">食物</th><th>熱量(大卡)</th><th>蛋白質(g)</th></tr>`;
+      lastGroup = f.group;
+    }
+    html += `<tr><td>${f.name}${f.note ? `<br><span class="food-note">💡 ${f.note}</span>` : ''}</td>
+      <td>${f.kcal}</td><td>${f.protein}</td></tr>`;
+  }
+  html += '</table>';
+  document.getElementById('foodList').innerHTML = html;
+}
+
+renderFood(); // 網頁打開時先顯示完整清單
+
+/* =========================================================
+   運動消耗計算
+   ========================================================= */
+
+/* 運動資料庫：MET（代謝當量）
+   MET = 這項運動的消耗是「安靜坐著」的幾倍
+   消耗公式：熱量(大卡) = MET × 體重(kg) × 時間(小時) */
+const EXERCISES = [
+  { name: '瑜珈、伸展',        met: 2.5 },
+  { name: '散步（慢）',        met: 3.0 },
+  { name: '快走',              met: 4.5 },
+  { name: '重量訓練（一般）',  met: 5.0 },
+  { name: '重量訓練（高強度、短組休）', met: 6.0 },
+  { name: '羽球（休閒）',      met: 5.5 },
+  { name: '爬山、登階',        met: 6.5 },
+  { name: '籃球（半場）',      met: 6.5 },
+  { name: '騎腳踏車（中速）',  met: 7.0 },
+  { name: '游泳（中速自由式）', met: 7.0 },
+  { name: '慢跑（8 km/h）',    met: 8.0 },
+  { name: 'HIIT 高強度間歇',   met: 9.0 },
+  { name: '跑步（10 km/h）',   met: 10.0 },
+  { name: '跳繩（連續）',      met: 11.0 },
+];
+
+// 網頁打開時，把運動清單塞進下拉選單（順便顯示 MET 值）
+document.getElementById('burnActivity').innerHTML = EXERCISES
+  .map((e, i) => `<option value="${i}">${e.name}（${e.met} MET）</option>`)
+  .join('');
+
+function calcBurn() {
+  const w   = parseFloat(document.getElementById('burnWeight').value);
+  const min = parseFloat(document.getElementById('burnMinutes').value);
+  const ex  = EXERCISES[document.getElementById('burnActivity').value];
+
+  if (!w || !min) {
+    alert('請填寫：體重、運動時間');
+    return;
+  }
+
+  // 總消耗 = MET × 體重 × 小時
+  const gross = Math.round(ex.met * w * (min / 60));
+  // 淨消耗 = (MET − 1) × 體重 × 小時
+  // 扣掉 1 MET：因為就算不運動、坐著滑手機，這段時間身體本來也會燒
+  const net = Math.round((ex.met - 1) * w * (min / 60));
+
+  document.getElementById('burnStats').innerHTML = `
+    <div class="stat"><div class="num">${gross} 大卡</div><div class="label">總消耗（機器顯示的概念）</div></div>
+    <div class="stat"><div class="num">${net} 大卡</div><div class="label">淨消耗（真正多賺到的）</div></div>`;
+
+  // 食物對照：用總消耗換算，讓學員有感
+  const equivalents = [
+    { name: '全糖珍珠奶茶（700ml）', kcal: 650, unit: '杯' },
+    { name: '炸雞腿便當',           kcal: 950, unit: '個' },
+    { name: '鹹酥雞（1 份）',       kcal: 550, unit: '份' },
+    { name: '茶葉蛋',               kcal: 75,  unit: '顆' },
+  ];
+  const rows = equivalents.map(f => {
+    const n = gross / f.kcal;
+    // 小於 1 顯示小數一位，大於 1 顯示到小數一位也 OK，統一一位小數
+    return `<tr><td>${f.name}</td><td>${f.kcal} 大卡</td><td><b>${n.toFixed(1)}</b> ${f.unit}</td></tr>`;
+  }).join('');
+
+  document.getElementById('burnEquiv').innerHTML = `
+    <div class="food-group">🧋 這次運動的消耗，等於吃掉…</div>
+    <table class="sched-table">
+      <tr><th>食物</th><th>熱量</th><th>約可抵</th></tr>
+      ${rows}
+    </table>
+    <p style="margin-top:8px;font-size:0.9rem;color:#64748b">
+    💬 教學金句：「${ex.name} ${min} 分鐘 ≈ ${(gross / 650).toFixed(1)} 杯珍奶。
+    運動不是拿來抵銷亂吃的——抵不過。三分練，七分吃。」</p>`;
+
+  document.getElementById('burnResult').style.display = 'block';
+  document.getElementById('burnResult').scrollIntoView({ behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
