@@ -150,11 +150,12 @@
   /* ===== 頁籤切換列 ===== */
   .tabs {
     display: flex;
+    flex-wrap: wrap;             /* 頁籤變多時，窄螢幕自動折成兩排 */
     gap: 8px;
     margin: 10px 0 4px;
   }
   .tab {
-    flex: 1;
+    flex: 1 1 calc(50% - 4px);   /* 窄螢幕：一排兩顆 */
     padding: 12px;
     border: none;
     border-radius: 10px;
@@ -165,6 +166,7 @@
     cursor: pointer;
   }
   .tab.active { background: #2563eb; color: #fff; } /* 目前所在的頁籤變藍色 */
+  @media (min-width: 560px) { .tab { flex: 1 1 0; } }
 
   /* ===== 速查頁：搜尋框與分類按鈕 ===== */
   .search-box {
@@ -197,6 +199,84 @@
     margin: 14px 0 6px;
   }
   .food-note { color: #94a3b8; font-size: 0.8rem; }
+
+  /* ===== 訓練力學頁：牛頓三大定律 ===== */
+  .law {
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #f8fafc;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .law-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .law-no {
+    flex: none;
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    background: #2563eb;
+    color: #fff;
+    font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .law-name { font-weight: 800; color: #0f172a; line-height: 1.3; }
+  .law-name span { display: block; font-size: 0.8rem; color: #64748b; font-weight: 600; }
+  .law p { margin: 6px 0; font-size: 0.92rem; }
+  /* 每一段前面的小標籤：定義／意思／例子 */
+  .tag {
+    display: inline-block;
+    background: #e0e7ff;
+    color: #3730a3;
+    border-radius: 6px;
+    padding: 1px 8px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin-right: 6px;
+  }
+  /* F = M × A 之類的公式 */
+  .formula {
+    text-align: center;
+    background: #eff6ff;
+    color: #2563eb;
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    border-radius: 10px;
+    padding: 10px;
+    margin: 10px 0;
+  }
+
+  /* ===== 力量—速度光譜 ===== */
+  .spectrum-bar {
+    height: 14px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #1d4ed8, #7c3aed, #f59e0b, #dc2626);
+    margin: 4px 0 6px;
+  }
+  .spectrum-ends {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #64748b;
+    margin-bottom: 4px;
+  }
+  /* 光譜上的四種訓練型態 */
+  .modality {
+    border-left: 4px solid #2563eb;
+    border-radius: 0 10px 10px 0;
+    background: #f8fafc;
+    padding: 12px 14px;
+    margin: 12px 0;
+  }
+  .modality h3 { font-size: 1rem; color: #0f172a; }
+  .modality h3 small { color: #64748b; font-weight: 600; font-size: 0.8rem; }
+  .modality p { font-size: 0.92rem; margin-top: 6px; }
+  /* 負荷／速度的比例條 */
+  .bars { margin-top: 10px; }
+  .bar-row { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+  .bar-row b { flex: none; width: 40px; font-size: 0.78rem; color: #64748b; }
+  .bar { flex: 1; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: currentColor; border-radius: 999px; }
 </style>
 </head>
 <body>
@@ -212,6 +292,7 @@
     <button class="tab active" id="tabCalc" onclick="switchTab('calc')">📊 目標計算</button>
     <button class="tab" id="tabFood" onclick="switchTab('food')">🍱 熱量速查</button>
     <button class="tab" id="tabBurn" onclick="switchTab('burn')">🔥 運動消耗</button>
+    <button class="tab" id="tabForce" onclick="switchTab('force')">🧠 訓練力學</button>
   </div>
 
   <!-- ========== 分頁一：目標計算 ========== -->
@@ -389,6 +470,124 @@
         「淨消耗」才是真正多賺到的——因為就算躺著不動，身體本來就會消耗熱量。
         另外注意「代償效應」：運動後食慾上升、其他時間不自覺少動，實際淨效果常只有帳面的 5–7 成。</div>
     </div>
+  </div>
+
+  <!-- ========== 分頁四：訓練力學（牛頓三大運動定律） ========== -->
+  <div id="pageForce" style="display:none">
+
+    <!-- ---------- 三大定律 ---------- -->
+    <div class="card">
+      <h2>牛頓三大運動定律</h2>
+
+      <div class="law">
+        <div class="law-head">
+          <div class="law-no">1</div>
+          <div class="law-name">慣性定律<span>第一運動定律</span></div>
+        </div>
+        <p><span class="tag">定義</span>物體不受外力，或所受外力的合力為零時，靜止的物體會保持靜止，運動中的物體會保持等速度直線運動。</p>
+        <p><span class="tag">意思</span>「慣性」就是物體<b>抵抗運動狀態改變</b>的性質。除非有外力介入，否則靜的繼續靜、動的繼續用同樣方向與速度動。</p>
+        <p><span class="tag">例子</span>把地上的物品舉起來（要先破除靜止的慣性）；列車突然煞車，人會往前衝（人還維持著原本的速度）。</p>
+      </div>
+
+      <div class="law">
+        <div class="law-head">
+          <div class="law-no">2</div>
+          <div class="law-name">加速度定律<span>第二運動定律</span></div>
+        </div>
+        <p><span class="tag">定義</span>物體的加速度與作用其上的力成正比、與質量成反比，方向與合力相同。</p>
+        <div class="formula">F（力）＝ M（質量）× A（加速度）</div>
+        <p><span class="tag">意思</span>施加的力越大，加速度越大；物體的質量越大，要產生加速度就越困難。</p>
+        <p><span class="tag">例子</span>用同樣的力量推保齡球和高爾夫球，輕的那顆飛得又快又遠。</p>
+      </div>
+
+      <div class="law">
+        <div class="law-head">
+          <div class="law-no">3</div>
+          <div class="law-name">反作用定律<span>第三運動定律</span></div>
+        </div>
+        <p><span class="tag">定義</span>每一個作用力，都會有一個大小相等、方向相反的反作用力。</p>
+        <p><span class="tag">意思</span>當 A 物體對 B 施力，B 也同時對 A 施出等大反向的力。</p>
+        <p><span class="tag">例子</span>在泳池踢蹬牆壁，把自己往前推出去——推你的其實是牆壁。</p>
+      </div>
+    </div>
+
+    <!-- ---------- 力量—速度光譜 ---------- -->
+    <div class="card">
+      <h2>力量—速度曲線：訓練落在光譜的哪裡？</h2>
+      <div class="spectrum-bar"></div>
+      <div class="spectrum-ends">
+        <span>力量最大／速度最慢</span>
+        <span>力量最小／速度最快</span>
+      </div>
+
+      <div class="modality" style="border-color:#1d4ed8; color:#1d4ed8">
+        <h3>① 健力（1RM）<small>　最大力量端</small></h3>
+        <p style="color:#1e293b">槓鈴的大重量慣性極大，必須給出的力量也最大。很多人在<b>硬舉起槓的瞬間最容易受傷</b>——因為開始時速度與慣性都是 0，得從完全靜止把整個系統「推動」起來。</p>
+        <div class="bars">
+          <div class="bar-row"><b>負荷</b><div class="bar"><i style="width:95%"></i></div></div>
+          <div class="bar-row"><b>速度</b><div class="bar"><i style="width:15%"></i></div></div>
+        </div>
+      </div>
+
+      <div class="modality" style="border-color:#7c3aed; color:#7c3aed">
+        <h3>② 舉重<small>　大力量 ＋ 一定速度</small></h3>
+        <p style="color:#1e293b">要在瞬間產生大力量，把重量高舉過頭。因此能用的重量相對健力沒辦法那麼多——依 F＝MA，質量要退讓一點，才換得到足夠的加速度把槓推上去。</p>
+        <div class="bars">
+          <div class="bar-row"><b>負荷</b><div class="bar"><i style="width:75%"></i></div></div>
+          <div class="bar-row"><b>速度</b><div class="bar"><i style="width:45%"></i></div></div>
+        </div>
+      </div>
+
+      <div class="modality" style="border-color:#f59e0b; color:#f59e0b">
+        <h3>③ 增強式訓練<small>　爆發力最高點</small></h3>
+        <p style="color:#1e293b">要求在一定的質量之下產生最快的加速度，兩者的乘積就是最大的爆發力，所以爆發力訓練用<b>中等程度的重量</b>。例如跳躍：靠踩進地面的反作用力把身體推起來，過程中最重要的是<b>能量有沒有流失</b>——身體要維持一定剛性去接受力量的回饋，鞋子的軟硬也會影響。</p>
+        <div class="bars">
+          <div class="bar-row"><b>負荷</b><div class="bar"><i style="width:50%"></i></div></div>
+          <div class="bar-row"><b>速度</b><div class="bar"><i style="width:75%"></i></div></div>
+        </div>
+      </div>
+
+      <div class="modality" style="border-color:#dc2626; color:#dc2626">
+        <h3>④ 絕對速度<small>　最高速度端</small></h3>
+        <p style="color:#1e293b">短距離的百米衝刺，負荷必須最小，才能啟動最大的加速度。</p>
+        <div class="bars">
+          <div class="bar-row"><b>負荷</b><div class="bar"><i style="width:12%"></i></div></div>
+          <div class="bar-row"><b>速度</b><div class="bar"><i style="width:98%"></i></div></div>
+        </div>
+      </div>
+
+      <table class="sched-table">
+        <tr><th>訓練目標</th><th>參考負荷</th><th>動作意圖</th></tr>
+        <tr><td>最大肌力</td><td>85–100% 1RM</td><td>從靜止把重量啟動，全程用力推到底</td></tr>
+        <tr><td>爆發力（舉重式）</td><td>70–85% 1RM</td><td>瞬間發力，重量要被「加速」而不是被「推走」</td></tr>
+        <tr><td>爆發力（增強式）</td><td>30–60% 1RM／自體重</td><td>接觸時間短、彈得快，力量×速度乘積最大</td></tr>
+        <tr><td>絕對速度</td><td>接近無負荷</td><td>把阻力降到最低，追求最高速度</td></tr>
+      </table>
+      <div class="note">📌 百分比是一般常見的參考級距，實際還要看訓練年資、動作與週期安排，抓「落在光譜哪一段」比抓死數字重要。</div>
+    </div>
+
+    <!-- ---------- 爆發力訓練的原理 ---------- -->
+    <div class="card">
+      <h2>為什麼爆發力訓練要用中等重量？</h2>
+      <p style="font-size:0.92rem">爆發力 ＝ 力量 × 速度，三個定律各管一段：</p>
+      <ul>
+        <li><b>第二定律 F＝MA 決定「用多重」</b>：重量太重，力很大但加速度被壓死；重量太輕，速度很快但力太小。兩者相乘的最高點落在中等負荷——這就是增強式訓練不用大重量的原因。</li>
+        <li><b>第三定律決定「力量從哪來」</b>：跳躍不是把自己往上「拉」，而是往下踩地面，地面回你一個等大反向的力把身體推起來。想跳得高，是踩得更重、更快，不是提膝提得更用力。</li>
+        <li><b>第一定律（慣性／動量）決定「會不會漏掉」</b>：落地時身體帶著往下的動量，如果踝膝髖塌掉、鞋底太軟，力量會被吸收成變形而流失，來不及轉成向上的加速度。維持剛性，就是把地面反作用力完整傳回去。</li>
+      </ul>
+      <div class="note">⏱️ 補充：衝量 ＝ 力 × 作用時間。接觸地面的時間拉長雖然衝量夠，速度卻會流失，所以爆發力要求的是「短時間內給出大力量」。</div>
+    </div>
+
+    <!-- ---------- 課表安排 ---------- -->
+    <div class="card">
+      <h2>怎麼把訓練安排進光譜裡？</h2>
+      <ul>
+        <li><b>目標是提升最大肌力</b>：這時候幾乎沒有慣性可以借（慣性≈0），重點在能不能從完全靜止把重量啟動——硬舉的起槓、深蹲蹲到底的轉換點就是關鍵，也是最該注意風險的地方。</li>
+        <li><b>目標是提升絕對速度</b>：要讓身體的負擔盡可能越來越小——減少煞車力、避免接觸時間過長造成的能量流失、降低外部阻力（負重、器材、地面條件）。</li>
+      </ul>
+      <div class="note">🎯 同一個學員不會整年只待在光譜的一端。先確認這個週期要往「力量端」還是「速度端」移動，再回頭挑重量與動作。</div>
+    </div>
+
   </div>
 
   <footer>
@@ -759,7 +958,7 @@ function calculate() {
 
 // 頁籤切換：顯示選到的分頁、隱藏其他頁
 function switchTab(name) {
-  const pages = { calc: 'pageCalc', food: 'pageFood', burn: 'pageBurn' };
+  const pages = { calc: 'pageCalc', food: 'pageFood', burn: 'pageBurn', force: 'pageForce' };
   for (const key in pages) {
     document.getElementById(pages[key]).style.display = (key === name) ? 'block' : 'none';
     // 頁籤 id 規則：tab + 首字大寫（tabCalc、tabFood、tabBurn）
